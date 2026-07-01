@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أداة تحويل PDF إلى HTML</title>
+<style>
+:root{
+  --paper:#f6f3ec;--ink:#2b2620;--ink-soft:#6b6357;--line:#dcd5c6;
+  --accent:#b5572b;--accent-deep:#8c4220;--card:#fffdf8;--good:#3f6b4f;--bad:#a8412e;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;}
+body{background:var(--paper);color:var(--ink);font-family:"Tahoma","Segoe UI",sans-serif;min-height:100vh;padding:32px 16px 80px;}
+.wrap{max-width:880px;margin:0 auto;}
+header{margin-bottom:28px;}
+.eyebrow{font-size:13px;letter-spacing:.04em;color:var(--accent-deep);font-weight:700;margin-bottom:6px;}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(26px,5vw,38px);margin:0 0 8px;font-weight:700;}
+.sub{color:var(--ink-soft);font-size:15px;line-height:1.6;max-width:560px;}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:20px;}
+.panel h2{font-size:15px;margin:0 0 14px;color:var(--ink);display:flex;align-items:center;gap:8px;}
+.panel h2 .tag{font-size:11px;background:var(--accent);color:#fff;border-radius:999px;padding:2px 9px;font-weight:700;}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:34px 16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;color:var(--ink-soft);}
+.drop:hover,.drop.over{border-color:var(--accent);background:#fbf0e8;}
+.drop strong{color:var(--ink);}
+.drop input{display:none;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:560px){.grid{grid-template-columns:1fr;}}
+label.field{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:6px;font-weight:600;}
+select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;color:var(--ink);font-size:14px;width:100%;}
+input[type="color"]{width:42px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff;cursor:pointer;}
+input[type="range"]{flex:1;accent-color:var(--accent);}
+input[type="number"]{width:64px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px;text-align:center;background:#fff;color:var(--ink);}
+.row{display:flex;align-items:center;gap:10px;}
+.unit{font-size:13px;color:var(--ink-soft);min-width:30px;}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;}
+button.btn{border:none;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:700;cursor:pointer;transition:transform .08s,opacity .15s;}
+button.btn:active{transform:scale(.97);}
+button.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover:not(:disabled){background:var(--accent-deep);}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+.btn-ghost:hover:not(:disabled){border-color:var(--ink-soft);color:var(--ink);}
+.btn-dl{background:var(--ink);color:#fff;}
+.btn-dl:hover:not(:disabled){background:#1b1712;}
+.status-line{font-size:13px;color:var(--ink-soft);margin-top:12px;min-height:18px;}
+.file-info{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);margin-top:12px;}
+.file-icon{width:42px;height:42px;background:#fff;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.file-name{flex:1;font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.file-meta{font-size:12px;color:var(--ink-soft);}
+.progress-bar{height:8px;background:var(--line);border-radius:4px;margin-top:12px;overflow:hidden;display:none;}
+.progress-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .2s;width:0%;}
+.preview-wrap{margin-top:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:none;}
+.preview-wrap iframe{width:100%;height:400px;border:none;display:block;background:#fff;}
+.note{font-size:12px;color:var(--ink-soft);margin-top:8px;padding:8px 12px;background:#f9f6f0;border-radius:8px;border-right:3px solid var(--accent);}
+footer{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:30px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">أداة محلية — تعمل داخل المتصفح فقط</div>
+    <h1>تحويل PDF إلى HTML</h1>
+    <p class="sub">ارفع ملف PDF ليتحوّل إلى صفحة HTML تحتوي على صور الصفحات كاملةً. لا يُرفع أي ملف إلى الإنترنت — كل شيء في جهازك.</p>
+  </header>
+
+  <div class="panel">
+    <h2><span class="tag">١</span> ارفع ملف PDF</h2>
+    <div class="drop" id="drop">
+      <strong>اسحب ملف PDF هنا</strong> أو اضغط للاختيار
+      <div style="margin-top:6px;font-size:12px;">PDF فقط · حجم أقصى بدون حد للحجم</div>
+      <input type="file" id="fileInput" accept="application/pdf">
+    </div>
+    <div id="fileInfo" style="display:none;" class="file-info">
+      <div class="file-icon">📄</div>
+      <div>
+        <div class="file-name" id="fileName"></div>
+        <div class="file-meta" id="fileMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="tag">٢</span> إعدادات التحويل</h2>
+    <div class="grid">
+      <div>
+        <label class="field">دقة الصور</label>
+        <div class="row">
+          <input type="range" id="dpiRange" min="72" max="300" value="150" step="1">
+          <span class="unit" id="dpiLabel" style="min-width:60px;">150 DPI</span>
+        </div>
+      </div>
+      <div>
+        <label class="field">جودة الصورة</label>
+        <div class="row">
+          <input type="range" id="qualRange" min="60" max="100" value="90" step="1">
+          <span class="unit" id="qualLabel">90%</span>
+        </div>
+      </div>
+      <div>
+        <label class="field">لون خلفية الصفحة</label>
+        <div class="row">
+          <input type="color" id="bgColor" value="#ffffff">
+          <select id="bgPreset">
+            <option value="#ffffff">أبيض</option>
+            <option value="#fffdf8">كريمي</option>
+            <option value="#f5f5f5">رمادي فاتح</option>
+            <option value="custom">مخصّص</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="field">تخطيط الصفحات</label>
+        <select id="layoutMode">
+          <option value="single">صفحة واحدة بعرض كامل</option>
+          <option value="a4">محاكاة ورق A4</option>
+          <option value="scroll">تمرير مستمر بدون فواصل</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;">
+
+
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+        <input type="checkbox" id="chkWebp"> استخدام WebP (حجم أصغر)
+      </label>
+    </div>
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px;">
+      <label class="field">الفاصل بين الصفحات</label>
+      <div class="grid" style="margin-top:8px;">
+        <div>
+          <label class="field">حجم الفاصل (بكسل)</label>
+          <div class="row">
+            <input type="range" id="gapRange" min="0" max="100" value="0" step="1">
+            <input type="number" id="gapNum" min="0" max="500" value="0" style="width:64px;">
+            <span class="unit">px</span>
+          </div>
+        </div>
+        <div>
+          <label class="field">لون الفاصل</label>
+          <div class="row">
+            <input type="color" id="gapColor" value="#cccccc">
+            <select id="gapColorPreset">
+              <option value="same">نفس لون خلفية الصفحة</option>
+              <option value="#cccccc">رمادي</option>
+              <option value="#ffffff">أبيض</option>
+              <option value="#000000">أسود</option>
+              <option value="#f6f3ec">كريمي</option>
+              <option value="#e8e0d0">بيج</option>
+              <option value="custom">مخصّص</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px;">
+      <label class="field">الهامش الجانبي للصفحات (يمين ويسار)</label>
+      <div style="margin-top:8px;">
+        <div class="row">
+          <input type="range" id="marginRange" min="0" max="200" value="0" step="1">
+          <input type="number" id="marginNum" min="0" max="500" value="0" style="width:64px;">
+          <span class="unit">px</span>
+        </div>
+        <div style="margin-top:10px;">
+          <label class="field">لون الهامش الجانبي</label>
+          <div class="row">
+            <input type="color" id="marginColor" value="#ffffff">
+            <select id="marginColorPreset">
+              <option value="#ffffff">أبيض (افتراضي)</option>
+              <option value="same">نفس لون خلفية الصفحة</option>
+              <option value="#f6f3ec">كريمي</option>
+              <option value="#e8e0d0">بيج</option>
+              <option value="#cccccc">رمادي</option>
+              <option value="#000000">أسود</option>
+              <option value="custom">مخصّص</option>
+            </select>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--ink-soft);margin-top:6px;">القيمة 0 = بدون هامش · كلما زادت القيمة ضاقت الصفحة من الجانبين</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="tag">٣</span> تحويل وتنزيل</h2>
+    <div class="actions">
+      <button class="btn btn-primary" id="convertBtn" disabled>▶ تحويل إلى HTML</button>
+      <button class="btn btn-dl" id="downloadBtn" disabled>⬇ تنزيل ملف HTML</button>
+      <button class="btn btn-ghost" id="clearBtn" disabled>مسح</button>
+    </div>
+    <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="status-line" id="statusLine">ارفع ملف PDF للبدء.</div>
+    <div id="sizeInfo" style="display:none;margin-top:14px;background:#f9f6f0;border:1px solid var(--line);border-radius:10px;padding:14px 18px;">
+      <div style="font-size:13px;color:var(--ink-soft);margin-bottom:10px;font-weight:600;">📊 معلومات الملف الناتج</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center;">
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 6px;">
+          <div style="font-size:11px;color:var(--ink-soft);margin-bottom:4px;">حجم HTML</div>
+          <div id="sizeHtml" style="font-size:18px;font-weight:700;color:var(--accent);">—</div>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 6px;">
+          <div style="font-size:11px;color:var(--ink-soft);margin-bottom:4px;">عدد الصفحات</div>
+          <div id="sizePages" style="font-size:18px;font-weight:700;color:var(--ink);">—</div>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 6px;">
+          <div style="font-size:11px;color:var(--ink-soft);margin-bottom:4px;">متوسط الصفحة</div>
+          <div id="sizeAvg" style="font-size:18px;font-weight:700;color:var(--ink);">—</div>
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <div style="font-size:11px;color:var(--ink-soft);margin-bottom:4px;">مقياس الحجم</div>
+        <div style="background:#e8e3da;border-radius:6px;height:10px;overflow:hidden;">
+          <div id="sizeBar" style="height:100%;background:var(--accent);border-radius:6px;transition:width .4s;width:0%;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);margin-top:3px;">
+          <span>صغير</span><span>متوسط</span><span>كبير</span>
+        </div>
+      </div>
+      <div id="sizeHint" style="font-size:12px;color:var(--ink-soft);margin-top:8px;text-align:center;"></div>
+    </div>
+    <div class="preview-wrap" id="previewWrap">
+      <iframe id="previewFrame" title="معاينة"></iframe>
+    </div>
+  </div>
+
+  <footer>تتم كل المعالجة محليًا داخل متصفحك — لا اتصال بأي خادم.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var state = { file: null, htmlOutput: null, pageCount: 0 };
+
+
+
+var els = {
+  drop: document.getElementById("drop"),
+  input: document.getElementById("fileInput"),
+  fileInfo: document.getElementById("fileInfo"),
+  fileName: document.getElementById("fileName"),
+  fileMeta: document.getElementById("fileMeta"),
+  dpiRange: document.getElementById("dpiRange"),
+  dpiLabel: document.getElementById("dpiLabel"),
+  qualRange: document.getElementById("qualRange"),
+  qualLabel: document.getElementById("qualLabel"),
+  bgColor: document.getElementById("bgColor"),
+  bgPreset: document.getElementById("bgPreset"),
+  layoutMode: document.getElementById("layoutMode"),
+  chkPgNum: document.getElementById("chkPgNum"),
+  chkShadow: document.getElementById("chkShadow"),
+  chkWebp: document.getElementById("chkWebp"),
+  convertBtn: document.getElementById("convertBtn"),
+  downloadBtn: document.getElementById("downloadBtn"),
+  clearBtn: document.getElementById("clearBtn"),
+  progressBar: document.getElementById("progressBar"),
+  progressFill: document.getElementById("progressFill"),
+  statusLine: document.getElementById("statusLine"),
+  gapRange: document.getElementById("gapRange"),
+  gapNum: document.getElementById("gapNum"),
+  gapColor: document.getElementById("gapColor"),
+  gapColorPreset: document.getElementById("gapColorPreset"),
+  marginRange: document.getElementById("marginRange"),
+  marginNum: document.getElementById("marginNum"),
+  marginColor: document.getElementById("marginColor"),
+  marginColorPreset: document.getElementById("marginColorPreset"),
+  previewWrap: document.getElementById("previewWrap"),
+  previewFrame: document.getElementById("previewFrame")
+};
+
+function setStatus(msg){ els.statusLine.textContent = msg; }
+function setProgress(p){ els.progressFill.style.width = Math.min(100, Math.round(p)) + "%"; }
+
+function fmtBytes(n){
+  if(!n) return "0 B";
+  var u = ["B","KB","MB","GB"], i = Math.floor(Math.log(n)/Math.log(1024));
+  return (n/Math.pow(1024,i)).toFixed(1) + " " + u[i];
+}
+
+els.dpiRange.addEventListener("input", function(){
+  els.dpiLabel.textContent = this.value + " DPI";
+});
+els.qualRange.addEventListener("input", function(){
+  els.qualLabel.textContent = this.value + "%";
+});
+els.bgPreset.addEventListener("change", function(){
+  if(this.value !== "custom") els.bgColor.value = this.value;
+});
+els.bgColor.addEventListener("input", function(){
+  els.bgPreset.value = "custom";
+});
+els.gapRange.addEventListener("input", function(){ els.gapNum.value = els.gapRange.value; });
+els.gapNum.addEventListener("input", function(){ els.gapRange.value = Math.min(100, els.gapNum.value); });
+els.gapColorPreset.addEventListener("change", function(){
+  if(this.value !== "custom" && this.value !== "same") els.gapColor.value = this.value;
+});
+els.gapColor.addEventListener("input", function(){ els.gapColorPreset.value = "custom"; });
+els.marginRange.addEventListener("input", function(){ els.marginNum.value = els.marginRange.value; });
+els.marginNum.addEventListener("input", function(){ els.marginRange.value = Math.min(200, els.marginNum.value); });
+els.marginColorPreset.addEventListener("change", function(){
+  if(this.value !== "custom" && this.value !== "same") els.marginColor.value = this.value;
+});
+els.marginColor.addEventListener("input", function(){ els.marginColorPreset.value = "custom"; });
+
+function loadFile(file){
+  if(!file) return;
+  if(file.type !== "application/pdf"){
+    setStatus("يرجى اختيار ملف PDF صحيح.");
+    return;
+  }
+  state.file = file;
+  state.htmlOutput = null;
+  els.fileName.textContent = file.name;
+  els.fileMeta.textContent = fmtBytes(file.size);
+  els.fileInfo.style.display = "flex";
+  els.previewWrap.style.display = "none";
+  els.downloadBtn.disabled = true;
+  els.convertBtn.disabled = false;
+  els.clearBtn.disabled = false;
+  setStatus("الملف جاهز — اضغط «تحويل».");
+}
+
+function clearAll(){
+  state = { file: null, htmlOutput: null, pageCount: 0 };
+  els.fileInfo.style.display = "none";
+  els.previewWrap.style.display = "none";
+  els.progressBar.style.display = "none";
+  document.getElementById("sizeInfo").style.display = "none";
+  els.convertBtn.disabled = true;
+  els.downloadBtn.disabled = true;
+  els.clearBtn.disabled = true;
+  els.input.value = "";
+  setProgress(0);
+  setStatus("ارفع ملف PDF للبدء.");
+}
+
+// Load PDF.js dynamically
+function loadScript(src){
+  return new Promise(function(res, rej){
+    if(document.querySelector('script[src="'+src+'"]')){
+      var check = setInterval(function(){
+        if(window.pdfjsLib){ clearInterval(check); res(); }
+      }, 50);
+      return;
+    }
+    var s = document.createElement("script");
+    s.src = src;
+    s.onload = function(){ res(); };
+    s.onerror = function(){ rej(new Error("فشل تحميل: " + src)); };
+    document.head.appendChild(s);
+  });
+}
+
+async function convertPdf(){
+  if(!state.file) return;
+  els.convertBtn.disabled = true;
+  els.downloadBtn.disabled = true;
+  els.progressBar.style.display = "block";
+  setProgress(2);
+  setStatus("تحميل مكتبة PDF.js…");
+
+  try {
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+    
+    var pdfjs = window.pdfjsLib;
+    pdfjs.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    setStatus("قراءة الملف…");
+    setProgress(8);
+
+    var arrayBuffer = await state.file.arrayBuffer();
+    var loadingTask = pdfjs.getDocument({ data: arrayBuffer });
+    var pdf = await loadingTask.promise;
+    var numPages = pdf.numPages;
+    state.pageCount = numPages;
+
+    setStatus("تحويل " + numPages + " صفحة…");
+
+    // Settings
+    var scale = parseInt(els.dpiRange.value) / 72;
+    var quality = parseInt(els.qualRange.value) / 100;
+    var bg = els.bgColor.value;
+    var layout = els.layoutMode.value;
+    var useWebp = els.chkWebp.checked;
+    var gap = Math.max(0, parseInt(els.gapNum.value) || 0);
+    var gapColorSel = els.gapColorPreset.value;
+    var gapColor = (gapColorSel === 'same') ? bg : els.gapColor.value;
+    var margin = Math.max(0, parseInt(els.marginNum.value) || 0);
+    var marginColorSel = els.marginColorPreset.value;
+    var marginColor = (marginColorSel === "same") ? bg : els.marginColor.value;
+    var imgFormat = useWebp ? "image/webp" : "image/jpeg";
+    var imgExt = useWebp ? "webp" : "jpg";
+
+    var pagesHtml = "";
+
+    for(var p = 1; p <= numPages; p++){
+      setProgress(8 + Math.round((p / numPages) * 85));
+      setStatus("تحويل صفحة " + p + " من " + numPages + "…");
+
+      var page = await pdf.getPage(p);
+      var viewport = page.getViewport({ scale: scale });
+
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+
+      var ctx = canvas.getContext("2d", { alpha: false });
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      var renderContext = {
+        canvasContext: ctx,
+        viewport: viewport,
+        background: bg
+      };
+
+      await page.render(renderContext).promise;
+
+      // Important: release page resources
+      page.cleanup();
+
+      var imgData = canvas.toDataURL(imgFormat, quality);
+
+      // Build page container
+      var pgStyle = "margin:0 auto;display:block;padding-left:" + margin + "px;padding-right:" + margin + "px;" + (margin > 0 ? "background:" + marginColor + ";" : "");
+      if(layout === "a4"){
+        pgStyle += "width:210mm;";
+      } else {
+        pgStyle += "width:100%;";
+      }
+      if(gap > 0 && p < numPages){
+        pgStyle += "margin-bottom:" + gap + "px;";
+      }
+
+      var pgHtml = '<div style="' + pgStyle + 'background:' + bg + ';position:relative;">';
+
+      pgHtml += '<img src="' + imgData + '" '
+        + 'style="width:100%;height:auto;display:block;vertical-align:bottom;" '
+        + 'alt="صفحة ' + p + '">';
+      pgHtml += '</div>';
+
+      pagesHtml += pgHtml;
+
+      // Release canvas memory
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    setProgress(97);
+    setStatus("إنشاء ملف HTML…");
+
+    var titleName = state.file.name.replace(/\.pdf$/i, "");
+
+    var fullHtml = '<!DOCTYPE html>\n'
+      + '<html lang="ar" dir="rtl">\n'
+      + '<head>\n'
+      + '<meta charset="utf-8">\n'
+      + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+      + '<title>' + titleName + '</title>\n'
+      + '<style>\n'
+      + '*{box-sizing:border-box;margin:0;padding:0;}\n'
+      + 'body{background:' + (margin > 0 ? marginColor : (gap > 0 ? gapColor : '#fff')) + ';padding:0;margin:0;font-family:Arial,sans-serif;}\n'
+      + 'img{max-width:100%;}\n'
+      + '@media print{\n'
+      + '  body{background:#fff;padding:0;}\n'
+      + '  div{box-shadow:none!important;margin-bottom:0!important;}\n'
+      + '}\n'
+      + '</style>\n'
+      + '</head>\n'
+      + '<body>\n'
+      + pagesHtml
+      + '</body>\n</html>';
+
+    state.htmlOutput = fullHtml;
+
+    // Show preview in iframe
+    els.previewWrap.style.display = "block";
+    var blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+    var previewUrl = URL.createObjectURL(blob);
+    els.previewFrame.src = previewUrl;
+    setTimeout(function(){ URL.revokeObjectURL(previewUrl); }, 5000);
+
+    setProgress(100);
+
+    // Show size info
+    var sizeBytes = new Blob([fullHtml]).size;
+    var sizeMB = sizeBytes / (1024*1024);
+    function fmtSize(b){
+      if(b < 1024) return b + " B";
+      if(b < 1024*1024) return (b/1024).toFixed(1) + " KB";
+      return (b/(1024*1024)).toFixed(2) + " MB";
+    }
+    var avgBytes = Math.round(sizeBytes / numPages);
+    // bar: 0=0MB, full=20MB
+    var barPct = Math.min(100, Math.round((sizeMB / 20) * 100));
+    var barColor = sizeMB < 5 ? "#3f6b4f" : sizeMB < 12 ? "#b5572b" : "#a8412e";
+    document.getElementById("sizeHtml").textContent = fmtSize(sizeBytes);
+    document.getElementById("sizePages").textContent = numPages + " صفحة";
+    document.getElementById("sizeAvg").textContent = fmtSize(avgBytes);
+    document.getElementById("sizeBar").style.width = barPct + "%";
+    document.getElementById("sizeBar").style.background = barColor;
+    var hint = sizeMB < 2 ? "✓ حجم ممتاز — مناسب للنشر على الإنترنت"
+             : sizeMB < 5 ? "✓ حجم جيد"
+             : sizeMB < 12 ? "⚠ حجم كبير — جرّب تقليل دقة الصور أو الجودة"
+             : "✕ حجم كبير جداً — يُنصح بتقليل الدقة إلى أقل من 150 DPI";
+    document.getElementById("sizeHint").textContent = hint;
+    document.getElementById("sizeInfo").style.display = "block";
+
+    setStatus("تمّ التحويل ✓ — " + numPages + " صفحة");
+    els.downloadBtn.disabled = false;
+    els.convertBtn.disabled = false;
+
+  } catch(err){
+    console.error(err);
+    setStatus("خطأ: " + (err && err.message ? err.message : "فشل التحويل — جرّب ملف PDF آخر"));
+    els.convertBtn.disabled = false;
+    setProgress(0);
+  }
+}
+
+function downloadHtml(){
+  if(!state.htmlOutput) return;
+  var blob = new Blob([state.htmlOutput], { type: "text/html;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = (state.file ? state.file.name.replace(/\.pdf$/i,"") : "output") + ".html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+  setStatus("تم تنزيل ملف HTML بنجاح ✓");
+}
+
+// Events
+els.drop.addEventListener("click", function(){ els.input.click(); });
+els.input.addEventListener("change", function(){
+  if(els.input.files[0]) loadFile(els.input.files[0]);
+  els.input.value = "";
+});
+["dragenter","dragover"].forEach(function(ev){
+  els.drop.addEventListener(ev, function(e){ e.preventDefault(); els.drop.classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  els.drop.addEventListener(ev, function(e){ e.preventDefault(); els.drop.classList.remove("over"); });
+});
+els.drop.addEventListener("drop", function(e){
+  if(e.dataTransfer && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+els.convertBtn.addEventListener("click", convertPdf);
+els.downloadBtn.addEventListener("click", downloadHtml);
+els.clearBtn.addEventListener("click", clearAll);
+
+})();
+</script>
+</body>
+</html>
