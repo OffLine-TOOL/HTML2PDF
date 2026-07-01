@@ -553,5 +553,35 @@ els.clearBtn.addEventListener("click", clearAll);
 
 })();
 </script>
+<style>
+  body{ -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none; }
+  input, textarea, select { -webkit-user-select:text; -moz-user-select:text; user-select:text; }
+</style>
+<script>
+(function(){
+  // منع كليك يمين
+  document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+  // منع اختصارات فتح أدوات المطوّر وعرض المصدر
+  document.addEventListener("keydown", function(e){
+    var k = e.key;
+    if (k === "F12") { e.preventDefault(); return false; }
+    if (e.ctrlKey && e.shiftKey && (k === "I" || k === "i" || k === "J" || k === "j" || k === "C" || k === "c")) { e.preventDefault(); return false; }
+    if (e.ctrlKey && (k === "U" || k === "u")) { e.preventDefault(); return false; }
+    if (e.metaKey && e.altKey && (k === "I" || k === "i" || k === "J" || k === "j")) { e.preventDefault(); return false; } // macOS
+  });
+
+  // منع تحديد ونسخ النص (عدا حقول الإدخال)
+  document.addEventListener("selectstart", function(e){
+    var tag = e.target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") e.preventDefault();
+  });
+  document.addEventListener("copy", function(e){
+    var tag = e.target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") e.preventDefault();
+  });
+  document.addEventListener("dragstart", function(e){ e.preventDefault(); });
+})();
+</script>
 </body>
 </html>
